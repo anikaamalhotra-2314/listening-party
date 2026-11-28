@@ -55,10 +55,10 @@ export default function ListenerRoom(props: Props) {
   const [reactionError, setReactionError] = useState<string | null>(null)
   const chatInput = useRef<HTMLInputElement>(null)
 
-  // Ticks twice a second: moves the progress bar and the floating reactions
+  // Ticks four times a second: moves the progress bar and the floating reactions
   const [now, setNow] = useState(() => serverNow())
   useEffect(() => {
-    const id = setInterval(() => setNow(serverNow()), 500)
+    const id = setInterval(() => setNow(serverNow()), 250)
     return () => clearInterval(id)
   }, [serverNow])
 

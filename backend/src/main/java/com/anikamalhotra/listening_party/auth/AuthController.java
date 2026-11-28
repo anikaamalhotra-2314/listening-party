@@ -4,6 +4,8 @@ import jakarta.servlet.http.HttpSession;
 import java.net.URI;
 import java.util.Map;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
     private static final String STATE_KEY = "spotify_oauth_state";
     private static final String TOKENS_KEY = "spotify_tokens";
     private static final String RETURN_TO_KEY = "spotify_return_to";
@@ -54,13 +57,15 @@ public class AuthController {
                            @RequestParam(required = false) String state,
                            @RequestParam(required = false) String error,
                            HttpSession session) {
-        if (error != null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Spotify login failed: " + error);
-        }
         Object expectedState = session.getAttribute(STATE_KEY);
         session.removeAttribute(STATE_KEY); // a state value only works once
-        if (expectedState == null || !expectedState.equals(state)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid state");
+        // The person cancelled on Spotify, or the login can't be trusted (most often: it was started
+        // on a different address than PUBLIC_URL, so this browser's cookie for this address doesn't
+        // have the state). Send them back to the app's home page to try again, not to an error page.
+        if (error != null || expectedState == null || !expectedState.equals(state)) {
+            log.warn("Spotify login didn't complete ({}); sending the browser home",
+                    error != null ? "Spotify said " + error : "state didn't match; was login started on a different address than " + frontendUrl + "?");
+            return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(frontendUrl + "/")).build();
         }
         SpotifyTokens tokens = authService.exchangeCode(code);
         session.setAttribute(TOKENS_KEY, tokens);

@@ -18,7 +18,6 @@ import {
 } from './api'
 import DefaultCover from './DefaultCover'
 import { ChatSidebar, FloatingReactions, PartyHeader, type ChatTab } from './PartyShared'
-import { openQuestions } from './partyUtils'
 import { LiveVideo } from './LiveMedia'
 import { useLiveRoom } from './useLiveRoom'
 import TrackSearch from './TrackSearch'
@@ -62,17 +61,16 @@ export default function HostRoom(props: Props) {
   const [ending, setEnding] = useState(false)
   const chatInput = useRef<HTMLInputElement>(null)
 
-  // Ticks twice a second: moves the progress bar and the floating reactions
+  // Ticks four times a second: moves the progress bar and the floating reactions
   const [now, setNow] = useState(() => serverNow())
   useEffect(() => {
-    const id = setInterval(() => setNow(serverNow()), 500)
+    const id = setInterval(() => setNow(serverNow()), 250)
     return () => clearInterval(id)
   }, [serverNow])
 
   const playback = useHostPlayback({ tracks, sync, sendControl, serverNow, now })
   const { index, current, next, prev } = playback
 
-  const waitingQuestions = openQuestions(messages)
   // Scheduled parties: nothing can play until showtime (the server enforces this too)
   const startsAtMs = room.startsAt ? new Date(room.startsAt).getTime() : null
   const beforeShow = startsAtMs !== null && startsAtMs > now
@@ -248,11 +246,6 @@ export default function HostRoom(props: Props) {
                   <button onClick={() => playback.seekBy(15000)} disabled={!sync?.trackUri || beforeShow} aria-label="Forward 15 seconds" title={lockedTitle ?? 'forward 15s'}>+15</button>
                   <button onClick={() => next && playback.play(next)} disabled={!next || beforeShow} aria-label="Next song" title={lockedTitle ?? 'next'}>⏭</button>
                 </div>
-                {chatMode === 'QA' && (
-                  <button className="party-cta" onClick={() => setChatTab('questions')}>
-                    ✋ questions · {waitingQuestions.length}
-                  </button>
-                )}
               </div>
               {playback.messages}
             </div>
@@ -360,6 +353,9 @@ function useHostPlayback(opts: {
   const [tunedIn, setTunedIn] = useState(false)
   const [syncError, setSyncError] = useState<string | null>(null)
   const [dragPosition, setDragPosition] = useState<number | null>(null)
+  // A jump the host just made. The server's confirmation takes a moment (longer through a tunnel),
+  // so until it arrives the bar shows where you jumped to instead of snapping back.
+  const [pendingSeek, setPendingSeek] = useState<{ positionMs: number; at: number; basedOn?: number } | null>(null)
 
   useSyncedPlayback({ player, deviceId, sync, serverNow, enabled: tunedIn, onError: setSyncError })
 
@@ -369,7 +365,13 @@ function useHostPlayback(opts: {
   const prev = index > 0 ? tracks[index - 1] : undefined
   const spotifyTrack = state?.track_window.current_track
   const duration = current?.durationMs ?? state?.duration ?? 0
-  const position = dragPosition ?? (sync ? Math.min(expectedPosition(sync, now), duration || Infinity) : 0)
+  const waitingForServer = !!pendingSeek && sync?.serverTimeMs === pendingSeek.basedOn && now - pendingSeek.at < 3000
+  const livePosition = waitingForServer
+    ? pendingSeek.positionMs + (sync?.playing ? Math.max(0, now - pendingSeek.at) : 0)
+    : sync
+      ? expectedPosition(sync, now)
+      : 0
+  const position = dragPosition ?? Math.min(livePosition, duration || Infinity)
 
   // Browsers block audio until you click something on the page. There's no "tune in" button
   // for the host: their first click anywhere on the page (or any playback control) turns it on.
@@ -400,13 +402,20 @@ function useHostPlayback(opts: {
 
   const play = (t: Track) => control({ action: 'PLAY', trackUri: t.uri, positionMs: 0 })
 
+  // Jump everyone to positionMs, and show it on the bar right away
+  function seek(positionMs: number) {
+    const target = Math.max(0, Math.round(positionMs))
+    setPendingSeek({ positionMs: target, at: serverNow(), basedOn: sync?.serverTimeMs })
+    control({ action: 'SEEK', positionMs: target })
+  }
+
   function seekBy(deltaMs: number) {
-    if (sync) control({ action: 'SEEK', positionMs: Math.max(0, expectedPosition(sync, serverNow()) + deltaMs) })
+    if (sync) seek(livePosition + deltaMs)
   }
 
   function commitSeek() {
     if (dragPosition === null) return
-    control({ action: 'SEEK', positionMs: dragPosition })
+    seek(dragPosition)
     setDragPosition(null)
   }
 
