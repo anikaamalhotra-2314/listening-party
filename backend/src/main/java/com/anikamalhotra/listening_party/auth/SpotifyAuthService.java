@@ -29,6 +29,9 @@ public class SpotifyAuthService {
                 .queryParam("scope", props.scopes())
                 .queryParam("redirect_uri", props.redirectUri())
                 .queryParam("state", state)
+                // Always show Spotify's consent screen so you can click "Not you?" and
+                // switch accounts. Handy when testing host + listener on one machine.
+                .queryParam("show_dialog", "true")
                 .encode()
                 .build()
                 .toUriString();

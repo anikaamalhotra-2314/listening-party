@@ -1,0 +1,1387 @@
+/* The host's party screen (HostRoom.tsx). Track rows and the song search come from HostHome.css. */
+.party {
+  --line: #cfcfcf;
+  --field: #141414;
+  --muted: #9a9a9a;
+  --red: #d0472d;
+
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  background: #000;
+  color: #fff;
+  text-align: left;
+  font-family: var(--sans);
+}
+.party button {
+  cursor: pointer;
+  font-family: inherit;
+}
+.party button:disabled {
+  cursor: default;
+}
+
+/* ---- Header ---- */
+.party-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 40px;
+  border-bottom: 1px solid #444;
+}
+.party-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.party-logo-mark {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.party-logo-mark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.party-account {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+/* The header links use the shared .host-logout style; ending the party is red as a warning */
+.party-end {
+  color: var(--red);
+}
+.party-warning {
+  margin: 12px 40px 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---- Layout: main on the left, chat on the right ---- */
+.party-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  gap: 32px;
+  padding: 32px 40px 48px;
+  align-items: start;
+}
+.party-main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+/* ---- Hero: cover + what's playing ---- */
+.party-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: end;
+}
+.party-cover {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+}
+.party-cover > img,
+.party-cover > .default-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.party-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--red);
+}
+.party-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.party-title {
+  margin: 8px 0 10px;
+  font-size: clamp(28px, 3.4vw, 42px);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.party-tag {
+  display: inline-block;
+  padding: 3px 8px;
+  border: 1px solid var(--red);
+  color: var(--red);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+/* Progress: white up to the thumb, grey after */
+.party-progress {
+  --fill: 0%;
+  display: block;
+  width: 100%;
+  height: 14px;
+  margin: 24px 0 0;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+.party-progress::-webkit-slider-runnable-track {
+  height: 2px;
+  background: linear-gradient(to right, #fff var(--fill), #444 var(--fill));
+}
+.party-progress::-moz-range-track {
+  height: 2px;
+  background: linear-gradient(to right, #fff var(--fill), #444 var(--fill));
+}
+.party-progress::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -5px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+}
+.party-progress::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+}
+.party-progress:focus-visible {
+  outline: 1px solid #fff;
+  outline-offset: 4px;
+}
+.party-times {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ---- Reactions floating up over the cover ---- */
+.party-reactions {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.party-reaction {
+  position: absolute;
+  bottom: 8%;
+  font-size: 22px;
+  animation: party-float 4s ease-out forwards;
+}
+@keyframes party-float {
+  from {
+    transform: translateY(0) scale(0.8);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-260%) scale(1.15);
+    opacity: 0;
+  }
+}
+.party-reaction-count {
+  position: absolute;
+  left: 12px;
+  top: 40%;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #ddd;
+}
+@media (prefers-reduced-motion: reduce) {
+  .party-reaction {
+    animation: none;
+  }
+}
+
+/* ---- Host's stage: live video + mic ---- */
+.party-stage {
+  border: 1px solid var(--line);
+}
+.party-stage-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  border-bottom: 1px solid var(--line);
+}
+.party-stage-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+.party-stage-dot {
+  position: absolute;
+  left: 18px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+}
+.party-stage.is-live .party-stage-dot {
+  background: var(--red);
+}
+.party-stage-body {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 24px;
+  padding: 20px;
+}
+.party-stage-video {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #0d0d0d;
+  border: 1px solid #2a2a2a;
+  overflow: hidden;
+}
+.party-stage-video video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.party-stage-off {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.party-stage-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 2px solid #555;
+  background: #333;
+  overflow: hidden;
+}
+.party-stage-avatar.is-talking {
+  border-color: var(--red);
+}
+.party-stage-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.party-stage-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 2px 6px;
+  background: var(--red);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 10px;
+}
+.party-stage-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.party-stage-btn {
+  height: 40px;
+  background: none;
+  border: 1px solid #fff;
+  color: #fff;
+  font-family: var(--mono) !important;
+  font-size: 12px;
+}
+.party-stage-btn:hover:not(:disabled) {
+  background: #fff;
+  color: #000;
+}
+.party-stage-talk {
+  height: 64px;
+  background: #1a1a1a;
+  border: 1px solid #555;
+  color: #fff;
+  font-family: var(--mono) !important;
+  font-size: 13px;
+  user-select: none;
+  touch-action: none; /* holding on a phone shouldn't scroll or select */
+}
+.party-stage-talk:hover:not(:disabled) {
+  border-color: #fff;
+}
+.party-stage-talk.is-held {
+  background: var(--red);
+  border-color: var(--red);
+}
+.party-stage-controls button:disabled {
+  opacity: 0.4;
+}
+.party-stage-latch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #ccc;
+  cursor: pointer;
+}
+.party-stage-latch input {
+  accent-color: var(--red);
+}
+.party-stage-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #ccc;
+}
+.party-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+}
+.party-wave i {
+  width: 2px;
+  background: #666;
+}
+.party-stage.is-live .party-wave i {
+  background: var(--red);
+  animation: party-wave 0.9s ease-in-out infinite alternate;
+}
+@keyframes party-wave {
+  to {
+    transform: scaleY(0.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .party-stage.is-live .party-wave i {
+    animation: none;
+  }
+}
+
+/* ---- Control buttons (under the progress bar, next to the cover) ---- */
+.party-info .party-controls {
+  margin-top: 18px;
+}
+.party-info > .host-error,
+.party-info > .party-note {
+  margin-top: 10px;
+}
+.party-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.party-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.party-buttons button {
+  min-width: 48px;
+  height: 46px;
+  padding: 0 12px;
+  background: none;
+  border: 1px solid #444;
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.party-buttons button:hover:not(:disabled) {
+  border-color: #fff;
+}
+.party-buttons button:disabled {
+  opacity: 0.3;
+}
+.party-buttons .is-primary {
+  border: 2px solid #fff;
+}
+.party-cta {
+  height: 46px;
+  padding: 0 16px;
+  background: #fff;
+  border: none;
+  color: #000;
+  font-family: var(--mono) !important;
+  font-size: 13px;
+}
+.party-cta:hover {
+  background: var(--red);
+  color: #fff;
+}
+.party-note {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ---- Setlist ---- */
+.party-setlist {
+  padding: 16px 20px 12px;
+  border: 1px solid #333;
+}
+.party-setlist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.party-setlist-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+.party-edit-link {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-family: var(--mono) !important;
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.party-edit-link:hover {
+  color: #fff;
+}
+.party-setlist .host-search {
+  margin: 14px 0 0;
+}
+.party-setlist .party-note {
+  margin-top: 14px;
+}
+.party-setlist .host-tracks {
+  margin: 8px 0 0;
+}
+.party-setlist .host-track:last-child {
+  border-bottom: none;
+}
+.party-setlist .host-track.is-current {
+  background: rgba(208, 71, 45, 0.1);
+}
+.party-setlist .host-track.is-current .host-track-name {
+  color: var(--red);
+}
+.party-play {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  margin-left: 4px;
+  padding: 0;
+  background: none;
+  border: 1px solid #555;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 10px;
+}
+.party-play:hover {
+  background: var(--red);
+  border-color: var(--red);
+}
+
+/* ---- Chat sidebar ---- */
+.party-invite {
+  width: 100%;
+  flex-shrink: 0;
+}
+.party-chat {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  height: min(600px, calc(100vh - 140px));
+  border: 1px solid #555;
+}
+.party-tabs {
+  display: flex;
+  border-bottom: 1px solid #555;
+}
+.party-tabs button {
+  flex: 1;
+  height: 48px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--muted);
+  font-family: var(--mono) !important;
+  font-size: 12px;
+}
+.party-tabs button.is-active {
+  border-bottom-color: var(--red);
+  color: #fff;
+}
+.party-chat-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.party-chat-list > * + * {
+  margin-top: 12px;
+}
+.party-msg b,
+.party-answer b,
+.party-question b {
+  font-weight: 400;
+  margin-right: 4px;
+}
+.party-msg.is-reaction {
+  font-size: 16px;
+}
+.party-msg.is-reaction b {
+  font-size: 12px;
+}
+.party-answer {
+  padding: 8px 10px;
+  border: 1px solid var(--red);
+}
+.party-answer-q {
+  color: var(--red);
+}
+.party-question {
+  padding: 10px;
+  border: 1px solid #333;
+}
+.party-question button,
+.party-answering button {
+  margin-top: 6px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--red);
+  font-family: var(--mono) !important;
+  font-size: 11px;
+  text-decoration: underline;
+}
+.party-chat-form {
+  border-top: 1px solid #555;
+  padding: 12px 14px;
+}
+.party-answering {
+  margin-bottom: 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--red);
+}
+.party-chat-form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 0;
+  background: none;
+  border: none;
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.party-chat-form input:focus {
+  outline: none;
+}
+.party-chat-form input::placeholder {
+  color: #777;
+}
+
+/* ---- Narrow screens ---- */
+@media (max-width: 1000px) {
+  .party-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 24px 16px 40px;
+  }
+  .party-chat {
+    position: static;
+    height: 480px;
+  }
+  .party-header {
+    padding: 16px;
+  }
+  .party-warning {
+    margin-inline: 16px;
+  }
+}
+@media (max-width: 700px) {
+  .party-stage-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .party-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .party-cover {
+    max-width: 320px;
+  }
+  .party-account {
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
+/* ================= Listener screen (ListenerRoom.tsx) ================= */
+
+/* Progress you can watch but not drag: white up to the dot, grey after */
+.party-progress-static {
+  position: relative;
+  height: 2px;
+  margin-top: 30px;
+  background: #444;
+}
+.party-progress-fill {
+  height: 100%;
+  background: #fff;
+}
+.party-progress-thumb {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  transform: translate(-50%, -50%);
+}
+
+/* The host's panel when there's no video: just their initial, the wave and "music lowered" */
+.party-stage-body--audio {
+  grid-template-columns: minmax(0, 1fr);
+}
+.party-stage-listen {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.party-stage-listen .party-stage-btn {
+  margin-top: 10px;
+  padding-inline: 14px;
+}
+.party-stage-initial {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 22px;
+  color: #fff;
+}
+
+/* Reactions-only rooms: emoji buttons where the text box would be */
+.party-emoji-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.party-emoji-row button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: none;
+  border: 1px solid #333;
+  font-size: 18px;
+}
+.party-emoji-row button:hover:not(:disabled) {
+  border-color: #fff;
+}
+
+/* Full-page messages: party's full, it ended, no such room, joining... */
+.party-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+}
+.party-message h1 {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 500;
+  color: #fff;
+}
+.party-message p {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+.party-message .party-cta {
+  margin-top: 10px;
+}
+
+/* ================= Centered screens: join a party, log in (ListenerHome, LoginPrompt) ================= */
+.party-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 64px 16px 48px;
+  text-align: center;
+}
+.party-center-cover {
+  width: 150px;
+  height: 150px;
+}
+.party-center-cover .default-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.party-center-title {
+  margin: 28px 0 8px;
+  font-size: clamp(26px, 4vw, 40px);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  color: #fff;
+}
+.party-center-sub {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+.party-center-cta {
+  display: inline-flex;
+  align-items: center;
+  margin: 28px 0 12px;
+  text-decoration: none;
+}
+.join-form {
+  width: 100%;
+  margin: 36px 0 24px;
+  text-align: left;
+}
+.join-row {
+  display: flex;
+  gap: 8px;
+}
+.join-input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding-inline: 12px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.join-row .party-cta {
+  flex-shrink: 0;
+}
+.join-row .party-cta:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.join-row .party-cta:disabled:hover {
+  background: #fff;
+  color: #000;
+}
+@media (max-width: 480px) {
+  .join-row {
+    flex-direction: column;
+  }
+}
+
+/* ================= Invite page + recap (InvitePage.tsx, Recap.tsx) ================= */
+.invite {
+  display: grid;
+  grid-template-columns: minmax(0, 460px) minmax(0, 680px);
+  gap: 56px;
+  justify-content: center;
+  padding: 56px 40px 64px;
+}
+.invite-cover {
+  aspect-ratio: 1;
+}
+.invite-cover img,
+.invite-cover .default-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.invite-info {
+  min-width: 0;
+}
+.invite-title {
+  margin: 14px 0 20px;
+  font-size: clamp(30px, 3.8vw, 48px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.invite-host {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.invite-avatar {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: #3a3a3a;
+  font-size: 18px;
+}
+.invite-host-name {
+  font-size: 16px;
+  font-weight: 500;
+}
+.invite-quote {
+  margin-top: 22px;
+  padding: 18px 16px;
+  border: 1px solid #444;
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Three boxed numbers: starts in / tracks / spots left (and the recap's stats) */
+.party-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 24px;
+  border: 1px solid var(--line);
+}
+.party-stats > div {
+  padding: 14px 14px 16px;
+}
+.party-stats > div + div {
+  border-left: 1px solid var(--line);
+}
+.party-stats span {
+  display: block;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: #bbb;
+}
+.party-stats b {
+  display: block;
+  margin-top: 8px;
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 400;
+  color: #fff;
+}
+.party-stats b.is-red {
+  color: var(--red);
+  font-size: 14px;
+}
+
+.invite-tracks {
+  margin-top: 26px;
+}
+.invite-tracks ol {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.invite-tracks li {
+  padding: 4px 0;
+}
+.invite-tracks li span {
+  margin-right: 6px;
+  color: var(--muted);
+}
+.invite-tracks em {
+  font-style: normal;
+  color: var(--muted);
+}
+.invite-join {
+  width: 100%;
+  height: 56px;
+  margin-top: 26px;
+  background: var(--red);
+  border: none;
+  color: #000;
+  font-family: var(--mono) !important;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.invite-join:hover:not(:disabled) {
+  background: #e25a40;
+}
+.invite-join:disabled {
+  background: #333;
+  color: var(--muted);
+}
+.invite-footnote {
+  margin-top: 16px;
+  text-align: center;
+}
+
+/* Recap */
+.recap-date {
+  margin-top: 14px;
+  text-align: center;
+}
+.recap-note {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid #444;
+}
+.recap-note p:first-child {
+  font-size: 15px;
+  line-height: 1.4;
+}
+.recap-setlist {
+  margin-top: 24px;
+  border: 1px solid var(--line);
+}
+.recap-setlist-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 50px;
+  border-bottom: 1px solid var(--line);
+}
+.recap-setlist-head span {
+  position: absolute;
+  left: 16px;
+  font-size: 20px;
+}
+.recap-setlist-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff;
+}
+.recap-setlist ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.recap-setlist li + li {
+  border-top: 1px solid #2a2a2a;
+}
+.recap-setlist a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 12px;
+  text-decoration: none;
+}
+.recap-setlist a:hover {
+  background: #141414;
+}
+.recap-num {
+  width: 24px;
+  color: var(--muted);
+}
+.recap-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recap-name em {
+  font-style: normal;
+  color: var(--muted);
+}
+.recap-time {
+  color: var(--muted);
+}
+.recap-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 24px 0 16px;
+}
+.recap-buttons .party-cta {
+  height: 52px;
+}
+.recap-outline {
+  height: 52px;
+  background: none;
+  border: 1px solid #fff;
+  color: #fff;
+  font-family: var(--mono) !important;
+  font-size: 13px;
+}
+.recap-outline:hover {
+  background: #fff;
+  color: #000;
+}
+
+/* ================= Waiting room (ListenerRoom.tsx) ================= */
+.waiting {
+  align-items: center;
+  text-align: center;
+  padding-top: 8px;
+}
+.waiting-cover {
+  position: relative;
+  width: min(380px, 100%);
+  aspect-ratio: 1;
+  margin-top: 4px;
+  background: #1a0c11;
+  overflow: hidden;
+}
+.waiting-cover img,
+.waiting-cover-blank {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.waiting-cover img {
+  opacity: 0.3; /* the countdown sits on top */
+}
+.waiting-ring {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 58%;
+  height: 58%;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #8a8a8a;
+  border-radius: 50%;
+}
+.waiting-ring::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 14%;
+  height: 14%;
+  border-radius: 50%;
+  background: var(--red);
+  opacity: 0.5;
+}
+.waiting-count {
+  position: relative;
+  z-index: 1;
+  font-size: clamp(34px, 5vw, 58px);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.waiting-title {
+  margin: 10px 0 0;
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 600;
+  color: #fff;
+}
+.waiting-sub {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: #ccc;
+}
+.waiting-people {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: #ddd;
+}
+.waiting-faces {
+  display: flex;
+}
+.waiting-faces span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #555;
+  border-radius: 50%;
+  background: #1d1d1d;
+  font-size: 9px;
+  color: #ddd;
+}
+.waiting-faces span + span {
+  margin-left: -8px;
+}
+.waiting-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 260px));
+  gap: 12px;
+  margin-top: 8px;
+}
+.waiting-buttons button {
+  height: 48px;
+  background: none;
+  border: 1px solid #555;
+  color: #ddd;
+  font-family: var(--mono) !important;
+  font-size: 12px;
+}
+.waiting-buttons button:first-child {
+  border: 1.5px solid #fff;
+  color: #fff;
+  font-weight: 700;
+}
+.waiting-buttons button:hover {
+  border-color: #fff;
+}
+.waiting-buttons button.is-done {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+/* The host's chat messages stand out (lobby and live) */
+.party-host-msg {
+  padding: 10px 12px;
+  border: 1px solid #444;
+}
+.party-host-msg p:last-child {
+  margin-top: 2px;
+  font-weight: 700;
+}
+
+/* ================= "End the party?" dialog (HostRoom.tsx) ================= */
+.party-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.75);
+}
+.party-dialog {
+  width: min(460px, 100%);
+  padding: 24px;
+  background: #000;
+  border: 1px solid var(--line);
+}
+.party-dialog h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+}
+.party-dialog .host-label {
+  margin-top: 20px;
+}
+.party-dialog-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 20px;
+}
+.party-dialog-buttons .recap-outline {
+  height: 44px;
+}
+.party-dialog-end {
+  height: 44px;
+  background: var(--red);
+  border: none;
+  color: #fff;
+  font-family: var(--mono) !important;
+  font-size: 12px;
+  font-weight: 700;
+}
+.party-dialog-end:disabled {
+  opacity: 0.6;
+}
+
+@media (max-width: 900px) {
+  .invite {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding: 28px 16px 48px;
+  }
+  .invite-cover {
+    max-width: 320px;
+  }
+}
+@media (max-width: 560px) {
+  .party-stats b {
+    font-size: 16px;
+  }
+  .waiting-buttons,
+  .recap-buttons {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+}
+
+/* Join page: the link box sits in the middle of the screen, below the header */
+.join-page {
+  display: flex;
+  flex-direction: column;
+}
+.join-page .party-center {
+  flex: 1;
+  justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding-top: 24px;
+  padding-bottom: 12vh; /* sits a little above the true middle, which reads as centered */
+}
+.join-page .join-form {
+  margin-top: 0;
+}
+
+/* Host, before a scheduled party's showtime: the countdown on the dimmed cover */
+.party-cover-countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.6);
+}
+.party-cover-ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 64%;
+  aspect-ratio: 1;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+}
+.party-cover-ring b {
+  font-size: clamp(28px, 3.4vw, 46px);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+.party-cover-ring span {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #ddd;
+}
+.party-play:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.party-play:disabled:hover {
+  background: none;
+  border-color: #555;
+}
+
+/* The recap's stats row has two boxes instead of three */
+.party-stats--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Host at showtime: let everyone in from the waiting room */
+.party-open {
+  display: block;
+  margin-top: 14px;
+  height: 48px;
+  padding: 0 22px;
+  background: var(--red);
+  border: none;
+  color: #fff;
+  font-family: var(--mono) !important;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.party-open:hover:not(:disabled) {
+  background: #e25a40;
+}
+.party-open:disabled {
+  opacity: 0.6;
+}
+
+/* Listener: "start listening" sits on the cover, where you'd press play */
+.party-cover-listen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  background: rgba(0, 0, 0, 0.55);
+  border: none;
+  color: #fff;
+  font-family: var(--mono) !important;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+.party-cover-play {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  padding-left: 5px; /* the triangle looks centered with a nudge */
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--red);
+  font-size: 26px;
+  transition: transform 0.15s;
+}
+.party-cover-listen:hover .party-cover-play,
+.party-cover-listen:focus-visible .party-cover-play {
+  transform: scale(1.08);
+}
+
+/* Host's setlist header: hide/show + add songs */
+.party-setlist-actions {
+  display: flex;
+  gap: 18px;
+}
+
+/* Invite page: a hidden tracklist */
+.invite-secret {
+  margin-top: 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--red);
+}

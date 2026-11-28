@@ -1,0 +1,694 @@
+/* "Create a listening party" screen. Fills the window like the home page. */
+.host {
+  --line: #cfcfcf;
+  --field: #141414;
+  --muted: #9a9a9a;
+  --red: #d0472d;
+
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  background: #000;
+  color: #fff;
+  text-align: left;
+  font-family: var(--sans);
+}
+
+.host button {
+  cursor: pointer;
+}
+
+/* ---- Header ---- */
+.host-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 30px;
+  border-bottom: 1px solid var(--line);
+}
+.host-header h1 {
+  flex: 1;
+  margin: 0;
+  font-size: clamp(20px, 2.6vw, 30px);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #fff;
+}
+.host-back {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 22px;
+  padding: 0 4px 0 0;
+}
+.host-account {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+/* Shared by the create screen and the party screen */
+.host-logout {
+  padding: 0;
+  background: none;
+  border: none;
+  color: #fff;
+  font-family: var(--sans) !important;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  opacity: 0.6;
+}
+.host-logout:hover {
+  opacity: 1;
+}
+
+/* Profile picture with two overlapping circles, like the design */
+.host-circles {
+  display: flex;
+  transition: opacity 0.2s;
+}
+.host-circles:hover {
+  opacity: 0.8;
+}
+.host-circles:focus-visible {
+  outline: 1px solid #fff;
+  outline-offset: 4px;
+}
+.host-circles > * {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 1px solid #fff;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+.host-circles > * + * {
+  margin-left: -20px;
+}
+.host-circles img {
+  object-fit: cover;
+  position: relative;
+  z-index: 2;
+}
+.host-avatar-blank {
+  background: #333;
+  position: relative;
+  z-index: 2;
+}
+.host-circle--filled {
+  background: #fff;
+  position: relative;
+  z-index: 1;
+}
+
+.host-warning {
+  margin: 12px 30px 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+/* ---- Layout: forms on the left, listener preview on the right ---- */
+.host-body {
+  display: grid;
+  /* forms get three quarters of the width, the listener preview gets the last quarter */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  /* --preview-space sits on both sides of the listener preview: between it and the forms,
+     and between it and the right edge of the window */
+  --preview-space: 96px;
+  gap: 48px var(--preview-space); /* space between rows, then between the columns */
+  padding: 48px var(--preview-space) 80px 44px;
+  align-items: start;
+}
+.host-forms {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+/* ---- Numbered panels ---- */
+.host-panel {
+  border: 1px solid var(--line);
+}
+.host-panel-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 50px;
+  border-bottom: 1px solid var(--line);
+}
+.host-panel-num {
+  position: absolute;
+  left: 12px;
+  font-size: 30px;
+  font-weight: 500;
+}
+.host-panel-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+.host-panel:not(.is-open) .host-panel-head {
+  border-bottom: none;
+}
+.host-panel:not(.is-open) .host-panel-num,
+.host-panel:not(.is-open) .host-panel-head h2 {
+  opacity: 0.75;
+}
+.host-panel-toggle {
+  position: absolute;
+  right: 12px;
+  padding: 2px 0;
+  background: none;
+  border: none;
+  color: #ccc;
+  font-family: var(--mono);
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.host-panel-toggle:hover {
+  color: #fff;
+}
+.host-next {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 28px;
+}
+.host-next button {
+  padding: 8px 14px;
+  background: none;
+  border: 1px solid #fff;
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.host-next button:hover {
+  background: #fff;
+  color: #000;
+}
+
+.host-panel-content {
+  padding: 28px 22px 32px;
+}
+
+/* ---- 01: room details ---- */
+.host-details {
+  display: grid;
+  /* the cover stays a fixed size; the text fields get the rest of the width */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 240px);
+  gap: 32px;
+}
+.host-fields {
+  display: flex;
+  flex-direction: column;
+}
+.host-label {
+  display: block;
+  margin: 14px 0 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: #bbb;
+}
+.host-fields > .host-label:first-child,
+.host-cover-field > .host-label {
+  margin-top: 0;
+}
+.host-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 8px;
+  background: var(--field);
+  border: 1px solid #555;
+  color: #fff;
+  font-family: var(--sans);
+  font-size: 12px;
+}
+.host-input:focus {
+  outline: none;
+  border-color: #fff;
+}
+.host-input::placeholder {
+  color: #777;
+}
+.host-textarea {
+  height: 66px;
+  resize: vertical;
+}
+
+.host-start {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.host-choice {
+  padding: 8px;
+  background: none;
+  border: 1px solid #444;
+  color: #aaa;
+  font-family: var(--mono);
+  font-size: 10px;
+}
+.host-choice.is-selected {
+  border: 2px solid #fff;
+  color: #fff;
+  font-weight: 700;
+}
+
+.host-cover {
+  position: relative;
+  aspect-ratio: 1;
+}
+.host-cover img,
+.host-cover .default-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.host-cover-edit {
+  position: absolute;
+  right: -12px;
+  bottom: -12px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: none;
+  background: #3e1828;
+  color: #fff;
+}
+.host-cover-reset {
+  position: absolute;
+  left: 0;
+  bottom: -24px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+/* ---- 02: track list ---- */
+.host-search {
+  position: relative;
+  margin: 12px 8px 0;
+}
+.host-search-input {
+  font-family: var(--mono);
+  font-size: 11px;
+  border-color: #aaa;
+  background: none;
+}
+.host-results {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  background: #0c0c0c;
+  border: 1px solid #555;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.host-results button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  background: none;
+  border: none;
+  color: #fff;
+  text-align: left;
+}
+.host-results button:hover,
+.host-results button:focus-visible {
+  background: #1d1d1d;
+  outline: none;
+}
+.host-results-note {
+  padding: 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.host-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 60px 0 40px;
+  text-align: center;
+}
+.host-empty p {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: #ccc;
+}
+
+.host-tracks {
+  margin: 24px 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.host-track {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px dashed #333;
+}
+/* Drag-to-reorder (useDragReorder.ts) */
+.track-grip {
+  width: 18px;
+  height: 28px;
+  flex-shrink: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  color: #666;
+  font-size: 12px;
+  letter-spacing: -3px;
+  cursor: grab;
+  touch-action: none; /* dragging on a phone shouldn't scroll the page */
+}
+.track-grip:hover,
+.track-grip:focus-visible {
+  color: #fff;
+}
+.host-tracks.is-sorting,
+.host-tracks.is-sorting * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+.host-track.is-dragging {
+  opacity: 0.35;
+}
+.host-track.drop-before {
+  box-shadow: inset 0 2px 0 var(--red);
+}
+.host-track.drop-after {
+  box-shadow: inset 0 -2px 0 var(--red);
+}
+
+.host-track-num {
+  width: 20px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.host-track img,
+.host-results img,
+.host-track-art {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  object-fit: cover;
+  background: #3e1828;
+}
+.host-track-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.host-track-name,
+.host-track-artist {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.host-track-name {
+  font-size: 13px;
+}
+.host-track-artist {
+  font-size: 11px;
+  color: var(--muted);
+}
+.host-track-time {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.host-track-actions {
+  display: flex;
+  gap: 2px;
+}
+.host-track-actions button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: none;
+  border: 1px solid transparent;
+  color: #ccc;
+  font-size: 13px;
+}
+.host-track-actions button:hover:not(:disabled) {
+  border-color: #555;
+  color: #fff;
+}
+.host-track-actions button:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+/* ---- 03: access & chat ---- */
+.host-access {
+  padding-inline: 32px;
+}
+.host-access > .host-label:first-child {
+  margin-top: 0;
+}
+.host-access .host-label + .host-chat-modes {
+  margin-top: 16px;
+}
+.host-access .host-label:not(:first-child) {
+  margin-top: 36px;
+}
+.host-capacity {
+  position: relative;
+  padding-top: 28px;
+}
+.host-capacity-value {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.host-hint {
+  margin-top: 10px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* Slider: red up to the thumb, white after it, with a round red thumb */
+.host-slider {
+  --fill: 50%;
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+.host-slider::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--red) var(--fill), #fff var(--fill));
+}
+.host-slider::-moz-range-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--red) var(--fill), #fff var(--fill));
+}
+.host-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6.5px;
+  border: none;
+  border-radius: 50%;
+  background: var(--red);
+}
+.host-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: var(--red);
+}
+.host-slider:focus-visible {
+  outline: 1px solid #fff;
+  outline-offset: 6px;
+}
+
+.host-chat-modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-inline: -16px;
+}
+.host-chat-modes .host-choice {
+  height: 44px;
+}
+
+/* ---- Listener preview ---- */
+.host-preview-col {
+  position: sticky;
+  top: 24px;
+}
+.host-preview-title {
+  margin: -24px 0 24px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 400;
+  color: #fff;
+}
+.host-preview {
+  padding: 16px;
+  border: 1px solid #333;
+}
+.host-preview-cover {
+  aspect-ratio: 1;
+}
+.host-preview-cover img,
+.host-preview-cover .default-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.host-preview h3 {
+  margin: 12px 0 4px;
+  font-size: 17px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.host-preview-meta {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #bbb;
+}
+.host-preview-desc {
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.host-preview hr {
+  margin: 12px 0 10px;
+  border: none;
+  border-top: 1px dashed #777;
+}
+.host-preview-tracks {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+.host-preview-tracks li {
+  margin-bottom: 6px;
+}
+.host-preview-tracks li span {
+  display: block;
+}
+
+.host-create {
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px;
+  background: #fff;
+  border: none;
+  color: #000;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.host-create:hover:not(:disabled) {
+  background: var(--red);
+  color: #fff;
+}
+.host-create:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.host-error {
+  margin-top: 12px;
+  color: #ff7b63;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+/* ---- Narrow screens: stack everything ---- */
+@media (max-width: 960px) {
+  .host-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+    padding: 32px 16px 60px;
+  }
+  .host-preview-col {
+    position: static;
+    max-width: 320px;
+  }
+  .host-preview-title {
+    margin-top: 0;
+    text-align: left;
+  }
+  .host-header {
+    padding: 12px 16px;
+  }
+  .host-warning {
+    margin-inline: 16px;
+  }
+}
+@media (max-width: 560px) {
+  .host-details {
+    grid-template-columns: 1fr;
+  }
+  .host-chat-modes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-inline: 0;
+  }
+  .host-circles > * {
+    width: 40px;
+    height: 40px;
+  }
+  .host-circles > * + * {
+    margin-left: -14px;
+  }
+}
+
+/* Step 02: "hide the tracklist from listeners" */
+.host-hide-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 24px 8px 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: #ddd;
+  cursor: pointer;
+}
+.host-hide-toggle input {
+  margin-top: 2px;
+  accent-color: var(--red);
+}
+.host-hide-toggle small {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--muted);
+}
